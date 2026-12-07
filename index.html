@@ -1,0 +1,939 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f3ee">
+  <title>Northstar Studio · Quote & Invoice</title>
+  <style>
+    :root{
+      color-scheme:light;
+      --canvas:#f5f3ee;--surface:#fffefa;--surface-2:#f8f7f3;--ink:#262623;--muted:#77766e;
+      --line:#e4e1d8;--line-strong:#d6d2c7;--coral:#dc745f;--coral-dark:#b95646;
+      --coral-wash:#f9e9e4;--green:#387a5d;--green-wash:#e9f3ec;--blue:#566e99;--blue-wash:#edf1f8;
+      --amber:#9b7040;--amber-wash:#f7f0e3;--red:#a64d46;--red-wash:#f7e9e7;
+      --shadow:0 16px 48px rgba(37,35,29,.08);--radius:16px;--font:Inter,"Avenir Next","Segoe UI Variable",system-ui,-apple-system,sans-serif;
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;min-height:100%;background:var(--canvas);color:var(--ink);font-family:var(--font);font-size:14px}
+    body{font-variant-numeric:tabular-nums}
+    button,input,textarea,select{font:inherit;color:inherit}
+    button{cursor:pointer}
+    :focus-visible{outline:3px solid rgba(220,116,95,.38);outline-offset:2px}
+    .appbar{height:76px;padding:0 28px;border-bottom:1px solid var(--line);background:rgba(255,254,250,.91);backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:space-between;gap:20px;position:sticky;top:0;z-index:20}
+    .brand{display:flex;align-items:center;gap:12px;min-width:240px}
+    .brand-mark{width:38px;height:38px;border-radius:12px;background:var(--ink);color:#fffefa;display:grid;place-items:center;position:relative;overflow:hidden}
+    .brand-mark svg{width:21px;height:21px}
+    .brand-copy strong{display:block;font-size:14px;letter-spacing:-.025em}
+    .brand-copy span{display:block;color:var(--muted);font-size:10px;letter-spacing:.12em;text-transform:uppercase;margin-top:3px}
+    .top-actions{display:flex;align-items:center;justify-content:flex-end;gap:9px}
+    .save-state{font-size:11px;color:var(--muted);margin-right:6px;white-space:nowrap}
+    .btn{border:1px solid var(--line-strong);border-radius:10px;background:var(--surface);min-height:38px;padding:0 13px;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:12px;font-weight:650;transition:transform .16s,box-shadow .16s,border-color .16s,background .16s}
+    .btn:hover{transform:translateY(-1px);box-shadow:0 5px 14px rgba(37,35,29,.08);border-color:#c9c4b8}
+    .btn-primary{background:var(--coral);border-color:var(--coral);color:white}
+    .btn-primary:hover{background:var(--coral-dark);border-color:var(--coral-dark)}
+    .btn-quiet{background:transparent}
+    .btn-danger{color:var(--red);border-color:#eed4d0}
+    .btn-small{min-height:30px;padding:0 9px;font-size:11px;border-radius:8px}
+    .icon-btn{width:31px;min-width:31px;height:31px;padding:0;border:1px solid transparent;background:transparent;border-radius:8px;color:var(--muted);font-size:15px}
+    .icon-btn:hover{background:var(--surface-2);border-color:var(--line)}
+    .workspace{height:calc(100vh - 76px);min-height:680px;display:grid;grid-template-columns:minmax(420px,44%) minmax(0,56%);overflow:hidden}
+    .editor-panel{overflow:auto;scrollbar-width:thin;scrollbar-color:#d6d2c7 transparent;border-right:1px solid var(--line)}
+    .editor-inner{max-width:690px;margin:0 auto;padding:27px 30px 100px}
+    .eyebrow{font-size:10px;font-weight:750;letter-spacing:.15em;color:var(--coral-dark);text-transform:uppercase}
+    h1,h2,h3,p{margin-top:0}
+    h1{font-size:25px;line-height:1.15;letter-spacing:-.055em;margin:7px 0 7px;font-weight:760}
+    .intro{color:var(--muted);font-size:12px;line-height:1.6;margin:0 0 23px}
+    .section-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:17px;margin:0 0 13px;box-shadow:0 2px 6px rgba(37,35,29,.018)}
+    .section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+    .section-title{font-size:13px;font-weight:720;letter-spacing:-.02em;margin:0}
+    .section-note{font-size:10px;color:var(--muted);margin:4px 0 0}
+    .number-chip{border:1px solid var(--line);background:var(--surface-2);border-radius:8px;padding:6px 8px;font-size:10px;color:#625f57;font-weight:650}
+    .segmented{display:flex;align-items:center;background:#efeee8;padding:3px;border-radius:10px;gap:2px}
+    .segmented button{flex:1;border:0;background:transparent;border-radius:8px;min-height:33px;padding:0 10px;font-size:11px;color:var(--muted);font-weight:650;transition:.16s}
+    .segmented button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 4px rgba(30,29,25,.1)}
+    .mode-control{margin-bottom:14px}
+    .field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px 12px}
+    .field-grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .field{display:flex;flex-direction:column;gap:6px;min-width:0}
+    .field.full{grid-column:1/-1}
+    .field label,.field-label{font-size:10px;font-weight:650;color:#67665e}
+    .field input,.field textarea,.field select,.inline-input{border:1px solid var(--line);border-radius:8px;background:#fffefa;min-height:36px;padding:8px 10px;width:100%;font-size:12px;transition:border-color .15s,box-shadow .15s}
+    .field textarea{resize:vertical;min-height:76px;line-height:1.5}
+    .field input:focus,.field textarea:focus,.field select:focus,.inline-input:focus{outline:0;border-color:#db9e8f;box-shadow:0 0 0 3px rgba(220,116,95,.12)}
+    .field input::placeholder,.field textarea::placeholder{color:#b1aea5}
+    .hint{font-size:10px;color:var(--muted);line-height:1.45}
+    .switch-row{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:42px}
+    .switch-copy strong{font-size:11px;display:block}
+    .switch-copy span{font-size:10px;color:var(--muted);display:block;margin-top:3px}
+    .switch{appearance:none;width:34px;height:20px;border-radius:99px;background:#d8d6cf;position:relative;cursor:pointer;transition:.2s;flex:none}
+    .switch:after{content:"";position:absolute;width:14px;height:14px;border-radius:50%;background:white;top:3px;left:3px;box-shadow:0 1px 3px #0002;transition:.2s}
+    .switch:checked{background:var(--coral)}
+    .switch:checked:after{left:17px}
+    .divider{height:1px;background:var(--line);margin:12px 0}
+    .inline-control{display:flex;align-items:center;gap:7px}
+    .inline-control select,.inline-control input{border:1px solid var(--line);background:#fffefa;border-radius:8px;height:34px;padding:0 9px;font-size:11px;min-width:0}
+    .inline-control input{width:92px;text-align:right}
+    .unit{font-size:11px;color:var(--muted)}
+    .items-list{display:flex;flex-direction:column;gap:9px}
+    .item-editor-card{border:1px solid var(--line);border-radius:11px;background:#fffefa;overflow:hidden;transition:box-shadow .18s,border-color .18s}
+    .item-editor-card:hover{border-color:#d6c6b7;box-shadow:0 5px 18px rgba(37,35,29,.06)}
+    .item-main{padding:12px}
+    .item-title-row{display:flex;gap:8px;align-items:center;margin-bottom:9px}
+    .item-index{width:23px;height:23px;border-radius:7px;background:var(--surface-2);display:grid;place-items:center;font-size:10px;color:var(--muted);font-weight:700;flex:none}
+    .item-title-input{min-width:0;flex:1;border:0;border-bottom:1px solid transparent;background:transparent;padding:4px 2px;font-size:12px;font-weight:680}
+    .item-title-input:focus{outline:0;border-bottom-color:#db9e8f}
+    .item-amount{font-size:11px;font-weight:700;min-width:78px;text-align:right}
+    .item-controls{display:grid;grid-template-columns:78px 82px minmax(95px,1fr) minmax(96px,1fr);gap:8px;align-items:end}
+    .mini-field label{display:block;font-size:9px;color:var(--muted);margin-bottom:4px}
+    .mini-field input,.mini-field select{width:100%;height:32px;min-width:0;border:1px solid var(--line);border-radius:7px;background:#fffefa;padding:0 8px;font-size:11px}
+    .mini-field input{text-align:right}
+    .item-footer{padding:8px 11px;border-top:1px solid #efede7;display:flex;justify-content:space-between;align-items:center;gap:8px}
+    .checkline{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:10px;white-space:nowrap}
+    .checkline input{accent-color:var(--coral);width:14px;height:14px;margin:0}
+    .item-actions{display:flex;gap:1px}
+    .description-details{margin-top:9px}
+    .description-details summary{cursor:pointer;color:var(--muted);font-size:10px;list-style:none}
+    .description-details summary::-webkit-details-marker{display:none}
+    .description-details summary:before{content:"＋";font-weight:700;margin-right:5px}
+    .description-details[open] summary:before{content:"−"}
+    .description-details textarea{margin-top:7px;width:100%;min-height:55px;border:1px solid var(--line);border-radius:7px;padding:8px;font-size:11px;resize:vertical}
+    .add-row{display:flex;gap:8px;margin-top:10px}
+    .add-row .btn{flex:1}
+    .total-block{background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:12px}
+    .total-line{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:5px 0;font-size:11px;color:#64635c}
+    .total-line strong{color:var(--ink);font-weight:660}
+    .total-line.grand{border-top:1px solid var(--line-strong);margin-top:6px;padding-top:12px;font-size:13px;color:var(--ink);font-weight:700}
+    .total-line.grand strong{font-size:17px;letter-spacing:-.03em}
+    .total-line.balance{background:var(--coral-wash);margin:10px -4px -3px;padding:10px;border-radius:8px;color:var(--coral-dark);font-weight:700}
+    .deposit-card{margin-top:10px;padding:11px;border:1px dashed #d8b7aa;border-radius:9px;background:#fffaf6}
+    .deposit-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+    .deposit-head strong{font-size:10px}
+    .deposit-head select{height:30px;border:1px solid var(--line);border-radius:7px;background:white;padding:0 8px;font-size:10px}
+    .deposit-row{display:flex;justify-content:space-between;gap:8px;padding-top:8px;color:var(--muted);font-size:10px}
+    .deposit-row b{color:var(--ink)}
+    .acceptance{border:1px solid var(--line);border-radius:9px;padding:11px;margin-top:11px}
+    .acceptance p{font-size:10px;color:var(--muted);line-height:1.5;margin:7px 0 0}
+    .signature-pad{width:100%;height:100px;border:1px dashed #d5d0c5;border-radius:8px;background:linear-gradient(180deg,#fffefa,#fbfaf6);touch-action:none;display:block;cursor:crosshair}
+    .signature-note{display:flex;justify-content:space-between;align-items:center;margin:6px 0}
+    .signature-note span{font-size:9px;color:var(--muted)}
+    .signature-note button{border:0;background:none;padding:3px;color:var(--coral-dark);font-size:10px}
+    .preview-panel{overflow:auto;background:#ebe9e2;padding:24px clamp(18px,3vw,42px) 54px;scrollbar-width:thin;scrollbar-color:#c9c5ba transparent}
+    .preview-toolbar{max-width:780px;margin:0 auto 15px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .preview-label{display:flex;align-items:center;gap:8px;color:#5f5d55;font-size:11px;font-weight:660}
+    .live-dot{width:7px;height:7px;border-radius:50%;background:#67a17b;box-shadow:0 0 0 3px #67a17b22}
+    .preview-actions{display:flex;gap:7px}
+    .preview-actions .btn{min-height:33px}
+    .paper-wrap{max-width:780px;margin:0 auto}
+    .paper{width:min(100%,740px);aspect-ratio:210/297;min-height:1046px;margin:0 auto;background:#fffefa;box-shadow:var(--shadow);padding:clamp(28px,4.2vw,54px);position:relative;color:#282823;display:flex;flex-direction:column}
+    .paper-accent{height:5px;background:var(--coral);position:absolute;left:0;top:0;right:0}
+    .paper-top{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;border-bottom:1px solid #e8e5dc;padding-bottom:22px}
+    .paper-sender{max-width:57%}
+    .paper-logo{width:48px;height:48px;object-fit:contain;border-radius:10px;margin-bottom:13px}
+    .mono-logo{width:48px;height:48px;border-radius:10px;background:#292925;color:#fffefa;display:grid;place-items:center;font-size:14px;font-weight:750;letter-spacing:.04em;margin-bottom:13px}
+    .paper-sender h2{font-size:16px;letter-spacing:-.04em;margin:0 0 4px}
+    .paper-sender .tagline{font-size:10px;color:#79776f;margin:0 0 10px}
+    .paper-contact{font-size:9px;line-height:1.65;color:#78766f;white-space:pre-line}
+    .paper-document{text-align:right}
+    .paper-document .doc-label{font-size:9px;letter-spacing:.17em;font-weight:800;color:var(--coral-dark);text-transform:uppercase}
+    .paper-document h1{font-size:25px;margin:6px 0 10px;letter-spacing:-.065em}
+    .paper-document .doc-number{font-size:10px;font-weight:700;letter-spacing:.04em}
+    .paper-document .doc-date{margin-top:7px;color:#78766f;font-size:9px;line-height:1.65}
+    .status-badge{display:inline-flex;align-items:center;gap:5px;border-radius:99px;padding:5px 9px;font-size:8px;font-weight:750;text-transform:uppercase;letter-spacing:.08em}
+    .status-draft{color:#77766e;background:#f0efe9}.status-sent{color:var(--blue);background:var(--blue-wash)}
+    .status-paid{color:var(--green);background:var(--green-wash)}.status-overdue{color:var(--red);background:var(--red-wash)}
+    .paper-info{display:grid;grid-template-columns:1fr 1fr;gap:28px;padding:24px 0 22px}
+    .paper-info h3,.scope-heading{font-size:8px;color:#89877f;text-transform:uppercase;letter-spacing:.14em;margin:0 0 9px;font-weight:760}
+    .paper-client-name{font-size:12px;font-weight:740;margin:0 0 4px}
+    .paper-client-company{font-size:10px;color:#55544e;margin:0 0 5px}
+    .paper-client-detail{font-size:9px;color:#77766f;line-height:1.6;white-space:pre-line}
+    .paper-terms{font-size:9px;color:#77766f;line-height:1.75}
+    .paper-terms strong{color:#494841;font-weight:650}
+    .scope-box{background:#f7f6f1;border-left:2px solid var(--coral);padding:12px 14px;margin:0 0 21px;break-inside:avoid}
+    .scope-box p{font-size:9px;color:#5f5d56;line-height:1.65;margin:0;white-space:pre-line}
+    .paper-table{width:100%;border-collapse:collapse;table-layout:fixed;margin:4px 0 0}
+    .paper-table th{text-align:left;padding:9px 7px;border-bottom:1px solid #dcd9d0;font-size:8px;color:#85837b;text-transform:uppercase;letter-spacing:.08em;font-weight:740}
+    .paper-table td{padding:12px 7px;border-bottom:1px solid #eeece5;vertical-align:top;font-size:9px}
+    .paper-table th:first-child,.paper-table td:first-child{padding-left:0}
+    .paper-table th:last-child,.paper-table td:last-child{padding-right:0}
+    .paper-table .num{text-align:right}
+    .paper-item-title{font-size:10px;font-weight:700;color:#302f2a;display:block;margin-bottom:4px}
+    .paper-item-desc{font-size:8px;color:#85837b;line-height:1.5;display:block}
+    .optional-row{color:#85837b}
+    .optional-toggle{display:inline-flex;align-items:center;gap:5px;margin-top:5px;font-size:8px;color:var(--coral-dark);cursor:pointer}
+    .optional-toggle input{accent-color:var(--coral);width:12px;height:12px;margin:0}
+    .discount-note{font-size:8px;color:var(--green);padding-top:4px}
+    .summary-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(205px,44%);gap:24px;margin-top:19px;align-items:start;break-inside:avoid}
+    .payment-note{font-size:9px;color:#77766f;line-height:1.65}
+    .payment-note strong{color:#45443e;font-weight:700}
+    .paper-totals{padding-left:9px}
+    .paper-total-row{display:flex;justify-content:space-between;gap:10px;padding:5px 0;font-size:9px;color:#727067}
+    .paper-total-row strong{color:#393832;font-weight:650}
+    .paper-total-row.total{border-top:1px solid #d9d6cc;padding-top:11px;margin-top:5px;font-size:11px;font-weight:750;color:#292823}
+    .paper-total-row.total strong{font-size:17px;letter-spacing:-.04em}
+    .paper-total-row.balance{margin-top:8px;padding:10px;border-radius:7px;background:#f9e9e4;color:#a64f3e;font-weight:740}
+    .paper-split{margin-top:12px;border-top:1px solid #eeeae1;padding-top:9px}
+    .paper-split-title{font-size:8px;color:#8a887f;text-transform:uppercase;letter-spacing:.12em;font-weight:750;margin-bottom:5px}
+    .paper-split-row{display:flex;justify-content:space-between;gap:8px;padding:4px 0;font-size:8px;color:#77766f}
+    .paper-split-row strong{color:#47463f}
+    .optional-terms{margin-top:17px;border-top:1px solid #e9e6dd;padding-top:11px;font-size:8px;color:#77766f;line-height:1.6}
+    .acceptance-preview{margin-top:22px;padding-top:15px;border-top:1px solid #e6e3da;break-inside:avoid}
+    .acceptance-preview h3{font-size:9px;margin:0 0 5px;letter-spacing:.02em}
+    .acceptance-preview p{font-size:8px;color:#77766f;line-height:1.5;margin:0 0 9px}
+    .preview-signature{width:210px;max-width:100%;height:65px;border-bottom:1px solid #bdb9ae;display:block}
+    .typed-signature{height:56px;display:flex;align-items:flex-end;border-bottom:1px solid #bdb9ae;width:210px;max-width:100%;font-family:"Segoe Script","Bradley Hand",cursive;font-size:24px;color:#34332d;padding-bottom:4px}
+    .signature-caption{font-size:8px;color:#88867e;margin-top:5px}
+    .paper-footer{margin-top:auto;padding-top:28px;display:flex;justify-content:space-between;gap:16px;align-items:flex-end;color:#949188;font-size:8px;line-height:1.5}
+    .paper-footer strong{color:#77756d}
+    .paper-star{font-size:13px;color:var(--coral)}
+    .empty-lines{padding:30px;text-align:center;background:#faf9f5;border:1px dashed #dedbd2;border-radius:8px;color:#8b8981;font-size:10px}
+    .mobile-switch{display:none}
+    .drawer-backdrop{position:fixed;inset:0;background:rgba(28,27,24,.28);z-index:40;opacity:0;pointer-events:none;transition:opacity .2s}
+    .drawer-backdrop.open{opacity:1;pointer-events:auto}
+    .drawer{position:fixed;right:0;top:0;bottom:0;width:min(450px,100vw);background:var(--surface);z-index:41;box-shadow:-18px 0 50px rgba(20,19,17,.15);transform:translateX(102%);transition:transform .24s ease;display:flex;flex-direction:column}
+    .drawer.open{transform:translateX(0)}
+    .drawer-head{padding:22px 22px 17px;border-bottom:1px solid var(--line);display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+    .drawer-head h2{font-size:19px;letter-spacing:-.04em;margin:0 0 5px}
+    .drawer-head p{font-size:11px;color:var(--muted);margin:0}
+    .drawer-body{padding:17px 22px;overflow:auto;flex:1}
+    .drawer-foot{border-top:1px solid var(--line);padding:14px 22px;color:var(--muted);font-size:10px}
+    .catalog-list{display:flex;flex-direction:column;gap:8px}
+    .catalog-item{width:100%;text-align:left;border:1px solid var(--line);background:#fffefa;border-radius:10px;padding:12px;display:flex;justify-content:space-between;gap:12px;align-items:center;transition:.16s}
+    .catalog-item:hover{border-color:#d99b8d;transform:translateY(-1px);box-shadow:0 7px 17px rgba(37,35,29,.07)}
+    .catalog-item strong{display:block;font-size:11px;margin-bottom:4px}
+    .catalog-item span{font-size:9px;color:var(--muted)}
+    .catalog-price{font-weight:730!important;color:var(--ink)!important;font-size:11px!important;white-space:nowrap}
+    .drawer-search{margin-bottom:13px}
+    .drawer-search input{width:100%;height:38px;padding:0 11px;border:1px solid var(--line);border-radius:8px;background:white;font-size:11px}
+    .custom-form{padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);margin-top:18px}
+    .custom-form h3{font-size:11px;margin:0 0 10px}
+    .custom-form .field-grid{grid-template-columns:1fr 100px}
+    .custom-form .btn{margin-top:10px;width:100%}
+    .vault-summary{display:flex;justify-content:space-between;gap:12px;background:var(--surface-2);border-radius:9px;padding:11px;margin-bottom:12px}
+    .vault-summary span{font-size:9px;color:var(--muted)}
+    .vault-summary strong{display:block;font-size:13px;margin-top:4px}
+    .filter-pills{display:flex;gap:6px;overflow:auto;margin:10px 0 13px}
+    .filter-pills button{white-space:nowrap;border:1px solid var(--line);background:white;border-radius:99px;padding:6px 10px;font-size:9px;color:var(--muted)}
+    .filter-pills button.active{background:var(--ink);color:white;border-color:var(--ink)}
+    .vault-list{display:flex;flex-direction:column;gap:8px}
+    .vault-item{border:1px solid var(--line);border-radius:10px;padding:11px;background:white}
+    .vault-item-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+    .vault-item h3{font-size:11px;margin:0 0 4px}
+    .vault-item p{font-size:9px;color:var(--muted);margin:0}
+    .vault-item-value{font-size:11px;font-weight:730;white-space:nowrap}
+    .vault-actions{display:flex;gap:6px;margin-top:10px}
+    .toast{position:fixed;z-index:60;left:50%;bottom:26px;transform:translate(-50%,16px);opacity:0;pointer-events:none;border-radius:10px;background:#292925;color:#fffefa;padding:11px 15px;box-shadow:0 10px 28px #0003;font-size:11px;font-weight:600;transition:opacity .2s,transform .2s}
+    .toast.show{opacity:1;transform:translate(-50%,0)}
+    .toast:before{content:"✓";color:#a9d3b4;margin-right:8px}
+    .file-input{display:none}
+    .data-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .subtle-link{border:0;background:transparent;color:var(--coral-dark);font-size:10px;padding:5px 0;text-align:left}
+    .mobile-footer{display:none}
+    @media(max-width:1100px) and (min-width:961px){
+      .workspace{grid-template-columns:minmax(420px,44%) minmax(0,56%)}
+      .editor-inner{padding-left:22px;padding-right:22px}
+      .appbar{padding:0 18px}
+      .brand{min-width:220px}
+      .save-state{display:none}
+      .paper{padding:35px;min-height:900px}
+      .paper-table th,.paper-table td{padding-left:5px;padding-right:5px}
+    }
+    @media(max-width:960px){
+      .appbar{height:66px;padding:0 16px}
+      .brand{min-width:0}
+      .brand-mark{width:34px;height:34px}
+      .brand-copy span{display:none}
+      .top-actions{gap:6px}
+      .top-actions .btn{min-height:34px;padding:0 9px}
+      .top-actions .optional-action{display:none}
+      .workspace{height:auto;min-height:calc(100vh - 66px);display:block;overflow:visible;padding-bottom:72px}
+      .editor-panel,.preview-panel{height:auto;min-height:calc(100vh - 140px);overflow:visible;border:0}
+      .editor-inner{padding:22px 18px 26px}
+      .preview-panel{padding:18px 12px 30px;background:#ebe9e2}
+      body[data-mobile-view="edit"] .preview-panel{display:none}
+      body[data-mobile-view="preview"] .editor-panel{display:none}
+      body[data-mobile-view="preview"] .preview-panel{display:block}
+      .mobile-switch{position:fixed;display:flex;z-index:25;bottom:0;left:0;right:0;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:rgba(255,254,250,.96);border-top:1px solid var(--line);backdrop-filter:blur(14px)}
+      .mobile-switch .segmented{width:min(100%,450px);margin:auto}
+      .mobile-switch .segmented button{min-height:37px}
+      .mobile-footer{display:block}
+      .paper{min-height:960px;padding:30px}
+    }
+    @media(max-width:600px){
+      .appbar{padding:0 12px}
+      .brand-copy strong{font-size:12px}
+      .brand-mark{width:31px;height:31px;border-radius:9px}
+      .top-actions .btn{font-size:10px;padding:0 8px}
+      .top-actions .btn .btn-word{display:none}
+      .save-state{display:none}
+      .editor-inner{padding:20px 12px}
+      h1{font-size:23px}
+      .section-card{padding:14px}
+      .field-grid.three{grid-template-columns:1fr 1fr}
+      .field-grid.three .field:last-child{grid-column:1/-1}
+      .item-controls{grid-template-columns:70px 76px 1fr 1fr;gap:6px}
+      .item-main{padding:10px}
+      .item-amount{min-width:65px;font-size:10px}
+      .paper{padding:25px 20px;min-height:920px}
+      .paper-top{gap:12px}
+      .paper-document h1{font-size:20px}
+      .paper-sender h2{font-size:14px}
+      .paper-logo,.mono-logo{width:40px;height:40px}
+      .paper-info{gap:15px}
+      .paper-table th{font-size:7px;padding-top:8px;padding-bottom:8px}
+      .paper-table td{padding-top:10px;padding-bottom:10px;font-size:8px}
+      .paper-table .hide-mobile{display:none}
+      .summary-layout{grid-template-columns:1fr;gap:12px}
+      .paper-totals{padding-left:0}
+      .preview-toolbar{padding:0 4px}
+      .preview-actions .btn{font-size:10px;padding:0 8px}
+    }
+    @media print{
+      @page{size:A4;margin:14mm}
+      html,body{background:#fff!important;color:#171713!important;width:100%;height:auto}
+      body{font-size:10pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+      .appbar,.editor-panel,.preview-toolbar,.mobile-switch,.drawer,.drawer-backdrop,.toast,.no-print{display:none!important}
+      .workspace{display:block;height:auto;min-height:0;padding:0;overflow:visible}
+      .preview-panel{display:block!important;overflow:visible;padding:0;background:#fff}
+      .paper-wrap{max-width:none;margin:0}
+      .paper{width:100%;min-height:0;margin:0;padding:0;box-shadow:none;background:#fff;color:#171713}
+      .paper-accent{height:4px;position:relative;margin:0 0 24px}
+      .paper-table tr,.scope-box,.summary-layout,.acceptance-preview,.deposit-card,.paper-totals{break-inside:avoid;page-break-inside:avoid}
+      .paper-table th,.paper-table td{border-color:#d8d8d3}
+      .paper-footer{margin-top:26px}
+      button,input{display:none!important}
+      .optional-toggle{display:none}
+      .status-badge{border:1px solid #aaa;background:#f4f4f1!important;color:#333!important}
+    }
+  </style>
+</head>
+<body data-mobile-view="edit">
+  <header class="appbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 2.8 14.4 9.6 21.2 12l-6.8 2.4L12 21.2l-2.4-6.8L2.8 12l6.8-2.4L12 2.8Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.1" fill="#dc745f"/></svg></div>
+      <div class="brand-copy"><strong>Northstar Studio</strong><span>Quote & invoice workspace</span></div>
+    </div>
+    <div class="top-actions">
+      <span class="save-state" id="saveState" aria-live="polite">Saved just now</span>
+      <button class="btn btn-quiet optional-action" data-action="catalog" title="Open service catalog">＋ <span class="btn-word">Services</span></button>
+      <button class="btn btn-quiet optional-action" data-action="import-json" title="Import a backup">↥ <span class="btn-word">Import</span></button>
+      <button class="btn btn-quiet" data-action="vault" title="Open saved documents">▤ <span class="btn-word">Vault</span></button>
+      <button class="btn btn-primary" data-action="print">↗ <span class="btn-word">Export PDF</span></button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="editor-panel" aria-label="Document editor">
+      <div class="editor-inner">
+        <div class="eyebrow">Client billing · local workspace</div>
+        <h1>Make the next step clear.</h1>
+        <p class="intro">Shape a thoughtful proposal, then turn approved work into a polished invoice. Your changes save on this device.</p>
+
+        <section class="section-card">
+          <div class="mode-control">
+            <div class="segmented" role="group" aria-label="Document mode">
+              <button type="button" data-action="mode" data-value="quote" aria-pressed="true">Quote / Proposal</button>
+              <button type="button" data-action="mode" data-value="invoice" aria-pressed="false">Invoice</button>
+            </div>
+          </div>
+          <div class="section-head">
+            <div><h2 class="section-title" id="docEditorTitle">Proposal details</h2><p class="section-note" id="docEditorNote">A clear scope makes a confident yes easier.</p></div>
+            <span class="number-chip" id="docNumberChip">NS-2026-042</span>
+          </div>
+          <div class="field-grid three">
+            <div class="field"><label for="numberField">Document number</label><input id="numberField" data-bind="doc.number" autocomplete="off"></div>
+            <div class="field"><label for="issuedField">Issue date</label><input id="issuedField" type="date" data-bind="doc.issuedDate"></div>
+            <div class="field" id="dateFieldWrap"><label id="dateFieldLabel" for="dateField">Valid until</label><input id="dateField" type="date" data-bind="doc.validUntil"></div>
+          </div>
+          <div class="invoice-only" id="invoiceControls">
+            <div class="divider"></div>
+            <div class="field-grid">
+              <div class="field"><label for="statusField">Invoice status</label><select id="statusField" data-bind="doc.status"><option value="draft">Draft</option><option value="sent">Sent</option><option value="paid">Paid</option><option value="overdue">Overdue</option></select></div>
+              <div class="field"><label for="paidField">Amount paid</label><input id="paidField" inputmode="decimal" data-cents="doc.amountPaidCents" placeholder="0.00"></div>
+            </div>
+          </div>
+          <div class="quote-only" id="convertQuote">
+            <button class="btn btn-primary" style="width:100%;margin-top:13px" data-action="convert">↗ &nbsp; Convert quote to invoice</button>
+          </div>
+          <div class="invoice-only" id="paymentFields">
+            <div class="divider"></div>
+            <div class="field"><label for="paymentInstructions">Payment instructions</label><textarea id="paymentInstructions" data-bind="doc.paymentInstructions" placeholder="Bank transfer details, payment link, or other notes"></textarea></div>
+          </div>
+        </section>
+
+        <section class="section-card">
+          <div class="section-head"><div><h2 class="section-title">From</h2><p class="section-note">Your studio details</p></div><span class="number-chip">SENDER</span></div>
+          <div class="field-grid">
+            <div class="field"><label for="senderName">Company name</label><input id="senderName" data-bind="sender.name" autocomplete="organization"></div>
+            <div class="field"><label for="senderTagline">Tagline</label><input id="senderTagline" data-bind="sender.tagline"></div>
+            <div class="field"><label for="senderEmail">Email</label><input id="senderEmail" type="email" data-bind="sender.email" autocomplete="email"></div>
+            <div class="field"><label for="senderPhone">Phone</label><input id="senderPhone" data-bind="sender.phone" autocomplete="tel"></div>
+            <div class="field"><label for="senderWebsite">Website</label><input id="senderWebsite" data-bind="sender.website" placeholder="northstardigital.studio"></div>
+            <div class="field"><label for="senderTax">Tax / VAT / GST ID</label><input id="senderTax" data-bind="sender.taxId"></div>
+            <div class="field full"><label for="senderAddress">Street address</label><textarea id="senderAddress" data-bind="sender.address" rows="2"></textarea></div>
+          </div>
+          <div class="divider"></div>
+          <div class="field-grid">
+            <div class="field full"><span class="field-label">Studio logo</span><div style="display:flex;gap:8px;align-items:center"><button type="button" class="btn btn-small" data-action="upload-logo">Upload logo</button><button type="button" class="btn btn-small btn-quiet" data-action="remove-logo">Remove logo</button><span class="hint" id="logoState">Typographic monogram in use</span></div><input class="file-input" id="logoFile" type="file" accept="image/png,image/jpeg,image/svg+xml"></div>
+          </div>
+        </section>
+
+        <section class="section-card">
+          <div class="section-head"><div><h2 class="section-title">Bill to</h2><p class="section-note">Your client's billing details</p></div><span class="number-chip">CLIENT</span></div>
+          <div class="field-grid">
+            <div class="field"><label for="clientName">Client name</label><input id="clientName" data-bind="client.name" autocomplete="name"></div>
+            <div class="field"><label for="clientCompany">Client company</label><input id="clientCompany" data-bind="client.company" autocomplete="organization"></div>
+            <div class="field full"><label for="clientEmail">Client email</label><input id="clientEmail" type="email" data-bind="client.email" autocomplete="email"></div>
+            <div class="field full"><label for="clientAddress">Billing address</label><textarea id="clientAddress" data-bind="client.address" rows="2"></textarea></div>
+          </div>
+        </section>
+
+        <section class="section-card">
+          <div class="section-head"><div><h2 class="section-title">Scope of work</h2><p class="section-note">A thoughtful outline of the work ahead.</p></div><span class="number-chip" id="itemCount">3 ITEMS</span></div>
+          <div class="field full quote-only"><label for="scopeSummary" style="display:block;margin-bottom:6px">Scope summary</label><textarea id="scopeSummary" data-bind="doc.scopeSummary" placeholder="What are we solving together?"></textarea></div>
+          <div class="items-list" id="itemEditor"></div>
+          <div class="add-row">
+            <button class="btn btn-small" data-action="catalog">＋ Add a service</button>
+            <button class="btn btn-small btn-quiet" data-action="add-item">＋ Custom line</button>
+          </div>
+        </section>
+
+        <section class="section-card">
+          <div class="section-head"><div><h2 class="section-title">Pricing & payment</h2><p class="section-note">Simple, transparent numbers build trust.</p></div><span class="number-chip" id="pricingCurrencyChip">USD</span></div>
+          <div class="field-grid">
+            <div class="field"><label for="currencyField">Currency</label><select id="currencyField" data-bind="doc.currency"><option value="USD">USD · $</option><option value="EUR">EUR · €</option><option value="GBP">GBP · £</option><option value="INR">INR · ₹</option><option value="CAD">CAD · $</option><option value="AUD">AUD · $</option></select></div>
+            <div class="field"><label for="termsField">Payment terms</label><select id="termsField" data-bind="doc.termsDays"><option value="7">Net 7</option><option value="14">Net 14</option><option value="30">Net 30</option><option value="45">Net 45</option><option value="0">Due on receipt</option></select></div>
+          </div>
+          <div class="divider"></div>
+          <div class="switch-row">
+            <div class="switch-copy"><strong>Sales tax</strong><span>Applied only to taxable services, after discount.</span></div>
+            <input class="switch" aria-label="Apply sales tax" type="checkbox" data-check="doc.taxEnabled">
+          </div>
+          <div class="inline-control" style="justify-content:flex-end;margin:2px 0 10px"><span class="unit">Tax rate</span><input aria-label="Tax rate percent" type="number" min="0" max="100" step="0.01" data-bps="doc.taxRateBps"><span class="unit">%</span></div>
+          <div class="divider"></div>
+          <div class="field-grid" style="align-items:end">
+            <div class="field"><label for="discountMode">Discount</label><select id="discountMode" data-bind="doc.discount.type"><option value="percent">Percentage (%)</option><option value="flat">Flat amount</option></select></div>
+            <div class="field"><label for="discountValue" id="discountValueLabel">Discount amount</label><input id="discountValue" inputmode="decimal" data-discount-value placeholder="0"></div>
+          </div>
+          <div class="total-block" style="margin-top:14px" id="editorTotals"></div>
+          <div class="switch-row" style="margin-top:12px">
+            <div class="switch-copy"><strong>Milestone deposit split</strong><span>Show a clear payment plan in the document.</span></div>
+            <input class="switch" aria-label="Enable milestone deposit split" type="checkbox" data-check="doc.depositEnabled">
+          </div>
+          <div class="deposit-card" id="editorDeposit"></div>
+        </section>
+
+        <section class="section-card">
+          <div class="section-head"><div><h2 class="section-title">Notes for your client</h2><p class="section-note">Set expectations and make the handoff easy.</p></div></div>
+          <div class="field"><label for="clientNotes">Additional notes</label><textarea id="clientNotes" data-bind="doc.clientNotes" placeholder="A friendly note, delivery expectation, or next step."></textarea></div>
+        </section>
+
+        <section class="section-card quote-only" id="signatureEditorSection">
+          <div class="section-head"><div><h2 class="section-title">Client acceptance</h2><p class="section-note">Invite your client to sign when they're ready.</p></div><span class="number-chip">OPTIONAL</span></div>
+          <canvas class="signature-pad" id="signaturePad" aria-label="Draw the client's signature here"></canvas>
+          <div class="signature-note"><span>Draw with a mouse or touch</span><button type="button" data-action="clear-signature">Clear signature</button></div>
+          <div class="field" style="margin-top:9px"><label for="typedSignature">Or type a signature</label><input id="typedSignature" data-bind="doc.signatureText" placeholder="Type a name"></div>
+        </section>
+
+        <section class="section-card">
+          <div class="section-head"><div><h2 class="section-title">Your local workspace</h2><p class="section-note">Saved only in this browser on this device.</p></div></div>
+          <div class="data-actions">
+            <button class="btn btn-small" data-action="export-json">↓ Export backup</button>
+            <button class="btn btn-small" data-action="import-json">↑ Import backup</button>
+          </div>
+          <div class="divider"></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><span class="hint">Start over with the Northstar demo document.</span><button class="btn btn-small btn-danger" data-action="reset-demo">Reset to demo</button></div>
+        </section>
+      </div>
+    </section>
+
+    <section class="preview-panel" aria-label="Live document preview">
+      <div class="preview-toolbar">
+        <div class="preview-label"><span class="live-dot"></span>Live client preview <span style="font-weight:400;color:#8b8981">· updates as you type</span></div>
+        <div class="preview-actions"><button class="btn btn-small" data-action="copy-summary">▢ Copy summary</button><button class="btn btn-small btn-primary" data-action="print">↗ Save PDF</button></div>
+      </div>
+      <div class="paper-wrap"><article class="paper" id="paper"></article></div>
+    </section>
+  </main>
+
+  <div class="mobile-switch">
+    <div class="segmented" role="group" aria-label="Mobile workspace view">
+      <button data-action="mobile-view" data-value="edit" aria-pressed="true">Edit details</button>
+      <button data-action="mobile-view" data-value="preview" aria-pressed="false">Live preview</button>
+    </div>
+  </div>
+  <input class="file-input" id="importFile" type="file" accept="application/json,.json">
+  <div class="drawer-backdrop" id="drawerBackdrop" data-action="close-drawer"></div>
+  <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="drawerTitle">
+    <div class="drawer-head"><div><h2 id="drawerTitle">Services</h2><p id="drawerSubtitle">Add a catalog service directly to this document.</p></div><button class="icon-btn" aria-label="Close panel" data-action="close-drawer">✕</button></div>
+    <div class="drawer-body" id="drawerBody"></div>
+    <div class="drawer-foot" id="drawerFoot">Your service catalog is saved on this device.</div>
+  </aside>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+  (function(){
+    "use strict";
+    const ACTIVE_KEY="northstar.quote.active.v1";
+    const DOCS_KEY="northstar.quote.documents.v1";
+    const CATALOG_KEY="northstar.quote.catalog.v1";
+    const currencies={
+      USD:{locale:"en-US"},EUR:{locale:"de-DE"},GBP:{locale:"en-GB"},
+      INR:{locale:"en-IN"},CAD:{locale:"en-CA"},AUD:{locale:"en-AU"}
+    };
+    const starterCatalog=[
+      {id:"svc-brand-strategy",title:"Brand Strategy Workshop",description:"Positioning, audience alignment, and a focused creative direction.",rateCents:120000,unit:"Fixed"},
+      {id:"svc-visual-identity",title:"Visual Identity System",description:"A cohesive visual language, core logo suite, and practical brand guide.",rateCents:240000,unit:"Fixed"},
+      {id:"svc-responsive-site",title:"Responsive Marketing Website",description:"A responsive, conversion-minded marketing website built around your story.",rateCents:380000,unit:"Fixed"},
+      {id:"svc-seo-launch",title:"SEO Launch Setup",description:"Technical foundations, metadata, and a search-ready launch checklist.",rateCents:65000,unit:"Fixed"},
+      {id:"svc-care-retainer",title:"Monthly Care Retainer",description:"A steady hand for updates, refinements, and ongoing site care.",rateCents:45000,unit:"Fixed"}
+    ];
+    const nowISO=localISO(new Date());
+    function localISO(d){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")}
+    function addDays(iso,n){const p=(iso||nowISO).split("-").map(Number);const d=new Date(p[0],p[1]-1,p[2]);d.setDate(d.getDate()+(Number(n)||0));return localISO(d)}
+    function defaultItem(service,optional){return {id:uid(),title:service.title,description:service.description||"",qty:1,unit:service.unit||"Fixed",rateCents:service.rateCents||0,taxable:true,optional:!!optional,selected:!optional}}
+    function demoState(){
+      const quoteDate=nowISO;
+      return {
+        id:"northstar-demo",mode:"quote",
+        sender:{name:"Northstar Digital Studio",tagline:"Thoughtful digital, built to move your business forward.",email:"hello@northstardigital.studio",phone:"+1 (415) 555-0142",website:"northstardigital.studio",address:"548 Mission Street, Suite 220\nSan Francisco, CA 94105",taxId:"US EIN 84-2936810",logoData:""},
+        client:{name:"Avery Chen",company:"Aster Goods",email:"avery@astergoods.com",address:"Aster Goods\n214 Valencia Street\nSan Francisco, CA 94103"},
+        doc:{number:"NS-2026-042",mode:"quote",status:"draft",issuedDate:quoteDate,validUntil:addDays(quoteDate,14),dueDate:addDays(quoteDate,14),termsDays:14,currency:"USD",taxEnabled:true,taxRateBps:825,discount:{type:"percent",value:0},depositEnabled:true,depositPlan:"50-50",amountPaidCents:0,paymentInstructions:"Please pay by bank transfer to Northstar Digital Studio. Reference your document number with payment.",scopeSummary:"A refreshed digital presence that gives Aster Goods a clearer story, a stronger visual system, and a more useful path from discovery to purchase.",clientNotes:"The first step is a 45-minute kickoff. Once approved, we’ll share a project calendar and begin with the strategy workshop.",signatureText:"",signatureStrokes:[],items:[defaultItem(starterCatalog[1],false),defaultItem(starterCatalog[2],false),defaultItem(starterCatalog[4],true)]}
+      };
+    }
+    function normalizeState(source){
+      const base=demoState();
+      if(!source||typeof source!=="object")return base;
+      const normalized=Object.assign(base,source);
+      normalized.sender=Object.assign({},base.sender,source.sender||{});
+      normalized.client=Object.assign({},base.client,source.client||{});
+      normalized.doc=Object.assign({},base.doc,source.doc||{});
+      normalized.doc.discount=Object.assign({type:"percent",value:0},source.doc&&source.doc.discount||{});
+      normalized.doc.items=Array.isArray(source.doc&&source.doc.items)?source.doc.items:[];
+      normalized.doc.signatureStrokes=Array.isArray(source.doc&&source.doc.signatureStrokes)?source.doc.signatureStrokes:[];
+      normalized.doc.mode=normalized.doc.mode==="invoice"?"invoice":"quote";
+      normalized.doc.currency=currencies[normalized.doc.currency]?normalized.doc.currency:"USD";
+      return normalized;
+    }
+    let state;
+    try{const stored=JSON.parse(localStorage.getItem(ACTIVE_KEY)||"null");state=stored&&stored.doc&&stored.sender&&stored.client?normalizeState(stored):demoState()}catch(e){state=demoState()}
+    let catalog;
+    try{catalog=JSON.parse(localStorage.getItem(CATALOG_KEY)||"null")}catch(e){catalog=null}
+    if(!Array.isArray(catalog)||catalog.length===0)catalog=clone(starterCatalog);
+    let documents=[];
+    try{const parsed=JSON.parse(localStorage.getItem(DOCS_KEY)||"[]");documents=Array.isArray(parsed)?parsed:[]}catch(e){documents=[]}
+    let drawerMode="";
+    let vaultQuery="";
+    let vaultFilter="all";
+    let mobileView="edit";
+    let toastTimer=0;
+    let signatureDrawing=false;
+    const paper=document.getElementById("paper");
+
+    function uid(){return "id-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8)}
+    function clone(value){return JSON.parse(JSON.stringify(value))}
+    function esc(value){return String(value==null?"":value).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}
+    function getPath(obj,path){return path.split(".").reduce((v,k)=>v==null?undefined:v[k],obj)}
+    function setPath(obj,path,value){const keys=path.split(".");let at=obj;for(let i=0;i<keys.length-1;i++){if(!at[keys[i]])at[keys[i]]={};at=at[keys[i]]}at[keys[keys.length-1]]=value}
+    function roundDiv(n,d){if(!Number.isFinite(n)||!Number.isFinite(d)||d<=0)return 0;const a=BigInt(Math.max(0,Math.round(n))),b=BigInt(Math.round(d));return Number((a*2n+b)/(2n*b))}
+    function parseCents(value){const clean=String(value==null?"":value).replace(/[$€£₹,\s]/g,"");if(clean===""||clean==="-"||clean===".")return 0;const num=Number(clean);return Number.isFinite(num)?Math.round(num*100):0}
+    function inputCents(value){return ((Number(value)||0)/100).toFixed(2)}
+    function money(cents,currency){
+      const c=Number.isFinite(Number(cents))?Math.round(Number(cents)):0;
+      const cur=currencies[currency||state.doc.currency]?(currency||state.doc.currency):"USD";
+      try{return new Intl.NumberFormat(currencies[cur].locale,{style:"currency",currency:cur,minimumFractionDigits:2,maximumFractionDigits:2}).format(c/100)}catch(e){return "$"+inputCents(c)}
+    }
+    function moneyPlain(cents){return inputCents(cents)+" "+(state.doc.currency||"USD")}
+    function dateLabel(iso){if(!iso)return "—";const p=iso.split("-").map(Number);if(p.length!==3)return "—";const d=new Date(p[0],p[1]-1,p[2]);if(Number.isNaN(d.getTime()))return "—";return new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric",year:"numeric"}).format(d)}
+    function lineCents(item){const qty=Number.isFinite(Number(item.qty))?Math.max(0,Math.min(1000000,Number(item.qty))):0;const qtyMilli=Math.round(qty*1000);return roundDiv((Number(item.rateCents)||0)*qtyMilli,1000)}
+    function activeItems(){return state.doc.items.filter(item=>state.doc.mode!=="quote"||!item.optional||item.selected!==false)}
+    function milestoneAmounts(total,pieces){
+      let assigned=0;
+      return pieces.map((percent,index)=>{
+        const amount=index===pieces.length-1?Math.max(0,total-assigned):roundDiv(total*percent,100);
+        assigned+=amount;return amount;
+      });
+    }
+    function calculate(){
+      const items=activeItems();
+      const subtotal=items.reduce((s,item)=>s+lineCents(item),0);
+      const taxable=items.filter(item=>item.taxable).reduce((s,item)=>s+lineCents(item),0);
+      let discount=0;
+      const d=state.doc.discount||{type:"percent",value:0};
+      if(d.type==="flat")discount=Math.min(subtotal,Math.max(0,Number(d.value)||0));
+      else discount=Math.min(subtotal,roundDiv(subtotal*Math.max(0,Math.min(10000,Number(d.value)||0)),10000));
+      const taxableDiscount=subtotal?roundDiv(discount*taxable,subtotal):0;
+      const taxableAfterDiscount=Math.max(0,taxable-taxableDiscount);
+      const tax=state.doc.taxEnabled?roundDiv(taxableAfterDiscount*Math.max(0,Number(state.doc.taxRateBps)||0),10000):0;
+      const total=Math.max(0,subtotal-discount+tax);
+      return {items,subtotal,taxable,discount,tax,total,balance:Math.max(0,total-(Number(state.doc.amountPaidCents)||0))};
+    }
+    function initials(name){const parts=String(name||"Northstar").trim().split(/\s+/).filter(Boolean);return parts.slice(0,2).map(p=>p[0]).join("").toUpperCase()||"N"}
+    function statusName(s){return ({draft:"Draft",sent:"Sent",paid:"Paid",overdue:"Overdue"})[s]||"Draft"}
+    function statusClass(s){return "status-"+(["draft","sent","paid","overdue"].includes(s)?s:"draft")}
+    function showToast(message){const el=document.getElementById("toast");el.textContent=message;el.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove("show"),2200)}
+    function saveState(){
+      state.doc.updatedAt=new Date().toISOString();
+      try{
+        localStorage.setItem(ACTIVE_KEY,JSON.stringify(state));
+        localStorage.setItem(CATALOG_KEY,JSON.stringify(catalog));
+        const saved=clone(state);
+        const idx=documents.findIndex(x=>x.id===saved.id);
+        if(idx>=0)documents[idx]=saved;else documents.unshift(saved);
+        localStorage.setItem(DOCS_KEY,JSON.stringify(documents.slice(0,250)));
+        documents=documents.slice(0,250);
+        document.getElementById("saveState").textContent="Saved just now";
+      }catch(e){document.getElementById("saveState").textContent="Storage is full";showToast("Could not save. Export a backup and free some device storage.")}
+    }
+    function renderEditor(){
+      document.body.dataset.mobileView=mobileView;
+      document.querySelectorAll('[data-action="mode"]').forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.value===state.doc.mode)));
+      document.getElementById("docEditorTitle").textContent=state.doc.mode==="quote"?"Proposal details":"Invoice details";
+      document.getElementById("docEditorNote").textContent=state.doc.mode==="quote"?"A clear scope makes a confident yes easier.":"Keep due dates and payment status up to date.";
+      document.getElementById("docNumberChip").textContent=state.doc.number||"NEW DOCUMENT";
+      document.getElementById("pricingCurrencyChip").textContent=state.doc.currency||"USD";
+      document.getElementById("dateFieldLabel").textContent=state.doc.mode==="quote"?"Valid until":"Due date";
+      const dateField=document.getElementById("dateField");
+      dateField.dataset.bind=state.doc.mode==="quote"?"doc.validUntil":"doc.dueDate";
+      document.getElementById("invoiceControls").style.display=state.doc.mode==="invoice"?"block":"none";
+      document.getElementById("paymentFields").style.display=state.doc.mode==="invoice"?"block":"none";
+      document.getElementById("convertQuote").style.display=state.doc.mode==="quote"?"block":"none";
+      document.querySelectorAll(".quote-only").forEach(el=>el.style.display=state.doc.mode==="quote"?"":"none");
+      document.querySelectorAll(".invoice-only").forEach(el=>el.style.display=state.doc.mode==="invoice"?"block":"none");
+      document.querySelectorAll("[data-bind]").forEach(el=>{
+        const path=el.dataset.bind;
+        if(path==="doc.validUntil"&&state.doc.mode!=="quote")return;
+        if(path==="doc.dueDate"&&state.doc.mode!=="invoice")return;
+        const value=getPath(state,path);
+        if(el.type==="checkbox")return;
+        if(el.dataset.cents){el.value=inputCents(value);return}
+        if(el.dataset.bps){el.value=((Number(value)||0)/100).toFixed(2);return}
+        if(el.dataset.discountValue)return;
+        if(el.tagName==="SELECT"&&path==="doc.termsDays")el.value=String(value==null?14:value);
+        else el.value=value==null?"":String(value);
+      });
+      document.querySelectorAll("[data-check]").forEach(el=>{el.checked=!!getPath(state,el.dataset.check)});
+      document.querySelectorAll("[data-bps]").forEach(el=>el.value=((Number(getPath(state,el.dataset.bps))||0)/100).toFixed(2));
+      const discount=state.doc.discount||{type:"percent",value:0};
+      document.getElementById("discountMode").value=discount.type;
+      document.getElementById("discountValueLabel").textContent=discount.type==="flat"?"Discount amount":"Discount percentage";
+      const discountValue=document.getElementById("discountValue");
+      discountValue.value=discount.type==="flat"?inputCents(discount.value):((Number(discount.value)||0)/100).toFixed(2);
+      discountValue.placeholder=discount.type==="flat"?"0.00":"0";
+      document.getElementById("currencyField").value=state.doc.currency||"USD";
+      document.getElementById("termsField").value=String(state.doc.termsDays==null?14:state.doc.termsDays);
+      document.getElementById("statusField").value=state.doc.status||"draft";
+      document.getElementById("paidField").value=inputCents(state.doc.amountPaidCents);
+      document.getElementById("paymentInstructions").value=state.doc.paymentInstructions||"";
+      document.getElementById("typedSignature").value=state.doc.signatureText||"";
+      document.getElementById("logoState").textContent=state.sender.logoData?"Logo saved on this device":"Typographic monogram in use";
+      renderItems();
+      renderEditorTotals();
+      requestAnimationFrame(()=>{drawSignature(document.getElementById("signaturePad"),state.doc.signatureStrokes);drawSignature(document.getElementById("signaturePreview"),state.doc.signatureStrokes)});
+    }
+    function renderItems(){
+      const root=document.getElementById("itemEditor");
+      document.getElementById("itemCount").textContent=state.doc.items.length+" ITEM"+(state.doc.items.length===1?"":"S");
+      if(!state.doc.items.length){root.innerHTML='<div class="empty-lines">No services yet. Add a catalog service or create a custom line.</div>';return}
+      root.innerHTML=state.doc.items.map((item,i)=>{
+        const amount=lineCents(item);
+        const selected=!item.optional||item.selected!==false;
+        return '<article class="item-editor-card" data-i="'+i+'">'+
+          '<div class="item-main">'+
+            '<div class="item-title-row"><span class="item-index">'+String(i+1).padStart(2,"0")+'</span><input class="item-title-input" aria-label="Line item title" data-item-prop="title" data-i="'+i+'" value="'+esc(item.title)+'"><span class="item-amount">'+money(amount)+'</span></div>'+
+            '<div class="item-controls">'+
+              '<div class="mini-field"><label>Quantity</label><input aria-label="Quantity" type="number" min="0" step="0.25" data-item-prop="qty" data-i="'+i+'" value="'+esc(item.qty)+'"></div>'+
+              '<div class="mini-field"><label>Unit type</label><select aria-label="Unit type" data-item-prop="unit" data-i="'+i+'">'+["Fixed","Hours","Days","Units"].map(u=>'<option'+(item.unit===u?" selected":"")+'>'+u+'</option>').join("")+'</select></div>'+
+              '<div class="mini-field"><label>Unit rate</label><input aria-label="Unit rate" type="number" min="0" step="0.01" data-item-prop="rateCents" data-kind="cents" data-i="'+i+'" value="'+inputCents(item.rateCents)+'"></div>'+
+              '<div class="mini-field"><label>Line total</label><input aria-label="Line total" value="'+inputCents(amount)+'" readonly tabindex="-1"></div>'+
+            '</div>'+
+            '<details class="description-details"><summary>Description & delivery detail</summary><textarea aria-label="Line item description" data-item-prop="description" data-i="'+i+'" placeholder="Clarify what this service includes.">'+esc(item.description||"")+'</textarea></details>'+
+          '</div>'+
+          '<div class="item-footer"><div style="display:flex;gap:12px;flex-wrap:wrap"><label class="checkline"><input type="checkbox" data-item-check="taxable" data-i="'+i+'" '+(item.taxable?"checked":"")+'> Taxable</label>'+(state.doc.mode==="quote"?'<label class="checkline"><input type="checkbox" data-item-check="optional" data-i="'+i+'" '+(item.optional?"checked":"")+'> Optional add-on</label>':'')+'</div>'+
+            '<div class="item-actions"><button class="icon-btn" title="Duplicate item" aria-label="Duplicate item" data-action="duplicate-item" data-i="'+i+'">⧉</button><button class="icon-btn" title="Move up" aria-label="Move up" data-action="move-item" data-dir="-1" data-i="'+i+'">↑</button><button class="icon-btn" title="Move down" aria-label="Move down" data-action="move-item" data-dir="1" data-i="'+i+'">↓</button><button class="icon-btn" title="Delete item" aria-label="Delete item" data-action="delete-item" data-i="'+i+'">×</button></div>'+
+          '</div></article>';
+      }).join("");
+    }
+    function renderEditorTotals(){
+      const c=calculate();
+      const rows='<div class="total-line"><span>Subtotal</span><strong>'+money(c.subtotal)+'</strong></div>'+
+        (c.discount?'<div class="total-line"><span>Discount</span><strong>− '+money(c.discount)+'</strong></div>':'')+
+        (state.doc.taxEnabled?'<div class="total-line"><span>Sales tax · '+((Number(state.doc.taxRateBps)||0)/100).toFixed(2)+'%</span><strong>'+money(c.tax)+'</strong></div>':'')+
+        '<div class="total-line grand"><span>'+(state.doc.mode==="invoice"?"Total due":"Proposed total")+'</span><strong>'+money(c.total)+'</strong></div>'+
+        (state.doc.mode==="invoice"?'<div class="total-line"><span>Amount paid</span><strong>− '+money(state.doc.amountPaidCents||0)+'</strong></div><div class="total-line balance"><span>Balance due</span><strong>'+money(c.balance)+'</strong></div>':'');
+      document.getElementById("editorTotals").innerHTML=rows;
+      const plan=state.doc.depositPlan||"50-50";
+      const pieces=plan==="40-40-20"?[40,40,20]:[50,50];
+      const amounts=milestoneAmounts(c.total,pieces);
+      document.getElementById("editorDeposit").style.display=state.doc.depositEnabled?"block":"none";
+      document.getElementById("editorDeposit").innerHTML='<div class="deposit-head"><strong>Milestone schedule</strong><select aria-label="Milestone deposit split" data-bind="doc.depositPlan"><option value="50-50" '+(plan==="50-50"?"selected":"")+'>50 / 50 · two milestones</option><option value="40-40-20" '+(plan==="40-40-20"?"selected":"")+'>40 / 40 / 20 · three milestones</option></select></div>'+pieces.map((p,i)=>'<div class="deposit-row"><span>'+(plan==="50-50"?(i===0?"Project start":"Completion"):(["Project start","Design approval","Final handoff"][i]))+' · '+p+'%</span><b>'+money(amounts[i])+'</b></div>').join("");
+    }
+    function renderPreview(){
+      const c=calculate();
+      const mode=state.doc.mode;
+      const title=mode==="quote"?"Proposal":"Invoice";
+      const logo=state.sender.logoData?'<img class="paper-logo" src="'+esc(state.sender.logoData)+'" alt="'+esc(state.sender.name)+' logo">':'<div class="mono-logo" aria-hidden="true">'+esc(initials(state.sender.name))+'</div>';
+      const contact=[state.sender.email,state.sender.phone,state.sender.website,state.sender.taxId].filter(Boolean).map(esc).join(" · ");
+      const address=esc(state.sender.address||"");
+      const clientName=state.client.name||"Client name";
+      const clientDetails=[state.client.email,state.client.address].filter(Boolean).map(esc).join("<br>");
+      const date=mode==="quote"?state.doc.validUntil:state.doc.dueDate;
+      const dateWord=mode==="quote"?"Valid through":"Due date";
+      const rows=c.items.map((item)=>{
+        const amount=lineCents(item);
+        return '<tr class="'+(item.optional?"optional-row":"")+'"><td><span class="paper-item-title">'+esc(item.title||"Untitled service")+'</span>'+(item.description?'<span class="paper-item-desc">'+esc(item.description).replace(/\n/g,"<br>")+'</span>':'')+(mode==="quote"&&item.optional?'<label class="optional-toggle"><input type="checkbox" data-preview-optional="true" data-id="'+esc(item.id)+'" '+(item.selected!==false?"checked":"")+'> Include this add-on</label>':'')+'</td>'+
+            '<td class="num">'+esc(item.qty==null?0:item.qty)+'</td><td class="num hide-mobile">'+esc(item.unit||"Fixed")+'</td><td class="num hide-mobile">'+money(item.rateCents||0)+'</td><td class="num">'+money(amount)+'</td></tr>';
+      }).join("");
+      const taxRow=state.doc.taxEnabled?'<div class="paper-total-row"><span>Sales tax · '+((Number(state.doc.taxRateBps)||0)/100).toFixed(2)+'%</span><strong>'+money(c.tax)+'</strong></div>':"";
+      const discountRow=c.discount?'<div class="paper-total-row"><span>Discount</span><strong>− '+money(c.discount)+'</strong></div>':"";
+      const paidRow=mode==="invoice"?'<div class="paper-total-row"><span>Amount paid</span><strong>− '+money(state.doc.amountPaidCents||0)+'</strong></div><div class="paper-total-row balance"><span>Balance due</span><strong>'+money(c.balance)+'</strong></div>':"";
+      const plan=state.doc.depositPlan||"50-50";
+      const pieces=plan==="40-40-20"?[40,40,20]:[50,50];
+      const amounts=milestoneAmounts(c.total,pieces);
+      const split=state.doc.depositEnabled?'<div class="paper-split"><div class="paper-split-title">Milestone payment plan</div>'+pieces.map((p,i)=>'<div class="paper-split-row"><span>'+(plan==="50-50"?(i===0?"Project start":"Completion"):["Project start","Design approval","Final handoff"][i])+' · '+p+'%</span><strong>'+money(amounts[i])+'</strong></div>').join("")+'</div>':"";
+      const signature=mode==="quote"?'<div class="acceptance-preview"><h3>Client acceptance</h3><p>By signing below, I approve this scope and authorize Northstar Digital Studio to begin the work described above.</p>'+(state.doc.signatureStrokes&&state.doc.signatureStrokes.length?'<canvas class="preview-signature" id="signaturePreview" aria-label="Client signature"></canvas>':'<div class="typed-signature">'+esc(state.doc.signatureText||"")+'</div>')+'<div class="signature-caption">'+esc(clientName)+' · Signature & date</div></div>':"";
+      paper.innerHTML='<div class="paper-accent"></div>'+
+        '<div class="paper-top"><div class="paper-sender">'+logo+'<h2>'+esc(state.sender.name||"Your studio")+'</h2>'+(state.sender.tagline?'<p class="tagline">'+esc(state.sender.tagline)+'</p>':'')+'<div class="paper-contact">'+address+(address&&contact?"<br>":"")+contact+'</div></div>'+
+        '<div class="paper-document"><div class="doc-label">Northstar · Client document</div><h1>'+title+'</h1><div class="doc-number">'+esc(state.doc.number||"NS-NEW")+'</div><div class="doc-date">Issued '+dateLabel(state.doc.issuedDate)+'<br>'+dateWord+' '+dateLabel(date)+'</div>'+(mode==="invoice"?'<div style="margin-top:10px"><span class="status-badge '+statusClass(state.doc.status)+'">'+statusName(state.doc.status)+'</span></div>':'')+'</div></div>'+
+        '<div class="paper-info"><div><h3>Prepared for</h3><p class="paper-client-name">'+esc(clientName)+'</p>'+(state.client.company?'<p class="paper-client-company">'+esc(state.client.company)+'</p>':'')+'<div class="paper-client-detail">'+(clientDetails||"Client details")+'</div></div><div><h3>Project terms</h3><div class="paper-terms"><strong>Payment terms</strong> · '+(Number(state.doc.termsDays)===0?"Due on receipt":"Net "+esc(state.doc.termsDays||14))+'<br><strong>Currency</strong> · '+esc(state.doc.currency||"USD")+(state.sender.taxId?'<br><strong>Tax ID</strong> · '+esc(state.sender.taxId):"")+'</div></div></div>'+
+        (mode==="quote"&&state.doc.scopeSummary?'<section class="scope-box"><h3 class="scope-heading">Project overview</h3><p>'+esc(state.doc.scopeSummary)+'</p></section>':"")+
+        (rows?'<table class="paper-table"><thead><tr><th style="width:43%">Service</th><th class="num" style="width:10%">Qty</th><th class="num hide-mobile" style="width:13%">Unit</th><th class="num hide-mobile" style="width:16%">Rate</th><th class="num" style="width:18%">Amount</th></tr></thead><tbody>'+rows+'</tbody></table>':'<div class="empty-lines">Add a service to build your document.</div>')+
+        '<div class="summary-layout"><div class="payment-note">'+(mode==="invoice"&&state.doc.paymentInstructions?'<strong>Payment instructions</strong><br>'+esc(state.doc.paymentInstructions).replace(/\n/g,"<br>"):'')+(state.doc.clientNotes?'<div style="margin-top:12px"><strong>Note</strong><br>'+esc(state.doc.clientNotes).replace(/\n/g,"<br>")+'</div>':'')+'</div><div class="paper-totals"><div class="paper-total-row"><span>Subtotal</span><strong>'+money(c.subtotal)+'</strong></div>'+discountRow+taxRow+'<div class="paper-total-row total"><span>'+(mode==="invoice"?"Total due":"Proposed total")+'</span><strong>'+money(c.total)+'</strong></div>'+paidRow+split+'</div></div>'+
+        (mode==="quote"&&Number(state.doc.termsDays)>0?'<div class="optional-terms">This proposal is valid through '+dateLabel(state.doc.validUntil)+'. Payment is due within '+esc(state.doc.termsDays)+' days of invoice date.</div>':"")+
+        signature+
+        '<footer class="paper-footer"><div><strong>'+esc(state.sender.name||"Northstar Digital Studio")+'</strong><br>'+esc(state.sender.email||"")+(state.sender.website?" · "+esc(state.sender.website):"")+'</div><div>Prepared with care <span class="paper-star">✳</span></div></footer>';
+      if(state.doc.signatureStrokes&&state.doc.signatureStrokes.length)requestAnimationFrame(()=>drawSignature(document.getElementById("signaturePreview"),state.doc.signatureStrokes));
+      document.getElementById("docNumberChip").textContent=state.doc.number||"NEW DOCUMENT";
+    }
+    function drawSignature(canvas,strokes){
+      if(!canvas||!canvas.getContext)return;
+      const rect=canvas.getBoundingClientRect();if(!rect.width||!rect.height)return;
+      const ratio=window.devicePixelRatio||1;canvas.width=Math.round(rect.width*ratio);canvas.height=Math.round(rect.height*ratio);
+      const ctx=canvas.getContext("2d");ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,rect.width,rect.height);
+      ctx.strokeStyle="#282823";ctx.lineWidth=2.1;ctx.lineCap="round";ctx.lineJoin="round";
+      (strokes||[]).forEach(points=>{if(!points||!points.length)return;ctx.beginPath();ctx.moveTo(points[0].x*rect.width,points[0].y*rect.height);for(let i=1;i<points.length-1;i++){const mx=(points[i].x+points[i+1].x)/2*rect.width;const my=(points[i].y+points[i+1].y)/2*rect.height;ctx.quadraticCurveTo(points[i].x*rect.width,points[i].y*rect.height,mx,my)}if(points.length>1)ctx.lineTo(points[points.length-1].x*rect.width,points[points.length-1].y*rect.height);ctx.stroke()});
+    }
+    function render(){renderEditor();renderPreview()}
+    function persistAndUpdate(previewOnly){
+      if(previewOnly){renderPreview();renderEditorTotals();saveState();return}
+      saveState();renderPreview();renderEditorTotals();
+    }
+    function nextNumber(mode){
+      const year=new Date().getFullYear();
+      const prefix=mode==="invoice"?"NS-INV-"+year+"-":"NS-"+year+"-";
+      let max=0;
+      [state].concat(documents).forEach(doc=>{
+        if(!doc||!doc.doc||doc.doc.mode!==mode)return;
+        const num=String(doc.doc.number||"");
+        if(num.indexOf(prefix)===0){const part=Number(num.slice(prefix.length));if(Number.isFinite(part))max=Math.max(max,part)}
+      });
+      return prefix+String(max+1).padStart(3,"0");
+    }
+    function convertQuote(){
+      if(state.doc.mode!=="quote")return;
+      const next=clone(state);next.id=uid();next.doc.mode="invoice";next.doc.number=nextNumber("invoice");next.doc.status="draft";
+      next.doc.dueDate=addDays(next.doc.issuedDate||nowISO,Number(next.doc.termsDays)||0);
+      next.doc.items=next.doc.items.map(item=>Object.assign({},item,{optional:false,selected:true}));
+      next.doc.amountPaidCents=0;
+      state=next;mobileView="edit";persistAndUpdate(false);render();showToast("Quote converted to a new invoice");
+    }
+    function addService(service){
+      const item=defaultItem(service,false);state.doc.items.push(item);closeDrawer();persistAndUpdate(false);renderItems();showToast(service.title+" added");
+    }
+    function addBlankItem(){state.doc.items.push({id:uid(),title:"New service",description:"",qty:1,unit:"Fixed",rateCents:0,taxable:true,optional:false,selected:true});persistAndUpdate(false);renderItems()}
+    function openDrawer(type){
+      drawerMode=type;const drawer=document.getElementById("drawer"),body=document.getElementById("drawerBody");
+      document.getElementById("drawerTitle").textContent=type==="vault"?"Saved documents":"Service catalog";
+      document.getElementById("drawerSubtitle").textContent=type==="vault"?"Your locally saved quotes and invoices.":"Add a catalog service directly to this document.";
+      document.getElementById("drawerFoot").textContent=type==="vault"?"Documents stay on this device. Export a JSON backup to move them.":"Your service catalog is saved on this device.";
+      document.getElementById("drawerBackdrop").classList.add("open");drawer.classList.add("open");drawer.setAttribute("aria-hidden","false");
+      if(type==="vault")renderVault();else renderCatalog();
+      setTimeout(()=>drawer.querySelector("button,input")?.focus(),100);
+    }
+    function closeDrawer(){drawerMode="";document.getElementById("drawerBackdrop").classList.remove("open");const drawer=document.getElementById("drawer");drawer.classList.remove("open");drawer.setAttribute("aria-hidden","true")}
+    function renderCatalog(){
+      const body=document.getElementById("drawerBody");
+      body.innerHTML='<div class="drawer-search"><input id="catalogSearch" type="search" placeholder="Search studio services" aria-label="Search studio services"></div><div class="catalog-list" id="catalogList"></div><form class="custom-form" id="customServiceForm"><h3>Add a custom service to your catalog</h3><div class="field-grid"><div class="field"><label for="customServiceName">Service name</label><input id="customServiceName" name="title" required placeholder="e.g. Content design"></div><div class="field"><label for="customServiceRate">Rate</label><input id="customServiceRate" name="rate" type="number" min="0" step="0.01" required placeholder="0.00"></div></div><button class="btn btn-small btn-primary" type="submit">Add to catalog</button></form>';
+      fillCatalogList("");
+    }
+    function fillCatalogList(query){
+      const list=document.getElementById("catalogList");if(!list)return;
+      const q=(query||"").toLowerCase();
+      const matches=catalog.filter(s=>s.title.toLowerCase().includes(q)||(s.description||"").toLowerCase().includes(q));
+      list.innerHTML=matches.length?matches.map(s=>'<button type="button" class="catalog-item" data-action="catalog-add" data-id="'+esc(s.id)+'"><span><strong>'+esc(s.title)+'</strong><span>'+esc(s.description||"Custom service")+'</span></span><span class="catalog-price">'+money(s.rateCents)+'</span></button>').join(""):'<div class="empty-lines">No services match this search.</div>';
+    }
+    function renderVault(){
+      const body=document.getElementById("drawerBody");
+      const items=documents.slice().sort((a,b)=>String(b.doc&&b.doc.updatedAt||"").localeCompare(String(a.doc&&a.doc.updatedAt||"")));
+      const totalsByCurrency={};
+      items.forEach(d=>{const cur=d.doc&&d.doc.currency||"USD";totalsByCurrency[cur]=(totalsByCurrency[cur]||0)+calculateForDoc(d).total});
+      const totalLabel=Object.keys(totalsByCurrency).map(cur=>money(totalsByCurrency[cur],cur)).join(" · ")||money(0);
+      const counts=items.length;
+      body.innerHTML='<div class="vault-summary"><div><span>Saved documents</span><strong>'+counts+'</strong></div><div style="text-align:right"><span>Total value by currency</span><strong style="font-size:10px">'+totalLabel+'</strong></div></div>'+
+        '<div class="drawer-search"><input id="vaultSearch" type="search" value="'+esc(vaultQuery)+'" placeholder="Search by client or number" aria-label="Search saved documents"></div>'+
+        '<div class="filter-pills">'+[["all","All"],["quote","Quotes"],["invoice","Invoices"],["paid","Paid"]].map(([key,label])=>'<button type="button" data-action="vault-filter" data-value="'+key+'" class="'+(vaultFilter===key?"active":"")+'">'+label+'</button>').join("")+'</div>'+
+        '<div class="vault-list" id="vaultList"></div>'+
+        '<div style="margin-top:16px"><button class="btn btn-small" style="width:100%" data-action="export-json">↓ Export JSON backup</button></div>';
+      fillVaultList();
+    }
+    function calculateForDoc(doc){
+      const old=state;state=doc;
+      const c=calculate();state=old;return c;
+    }
+    function fillVaultList(){
+      const list=document.getElementById("vaultList");if(!list)return;
+      const q=vaultQuery.toLowerCase();
+      let docs=documents.filter(d=>{
+        const doc=d.doc||{};
+        if(vaultFilter==="quote"&&doc.mode!=="quote")return false;
+        if(vaultFilter==="invoice"&&doc.mode!=="invoice")return false;
+        if(vaultFilter==="paid"&&doc.status!=="paid")return false;
+        const text=[doc.number,d.client&&d.client.name,d.client&&d.client.company].join(" ").toLowerCase();
+        return !q||text.includes(q);
+      });
+      docs.sort((a,b)=>String(b.doc&&b.doc.updatedAt||"").localeCompare(String(a.doc&&a.doc.updatedAt||"")));
+      list.innerHTML=docs.length?docs.map(d=>{
+        const c=calculateForDoc(d);const doc=d.doc||{};const client=d.client||{};
+        return '<article class="vault-item"><div class="vault-item-top"><div><h3>'+esc(doc.number||"Untitled document")+' <span class="status-badge '+statusClass(doc.status)+'">'+(doc.mode==="invoice"?statusName(doc.status):"Quote")+'</span></h3><p>'+esc(client.company||client.name||"No client")+' · '+dateLabel(doc.issuedDate)+'</p></div><div class="vault-item-value">'+money(c.total,doc.currency)+'</div></div><div class="vault-actions"><button class="btn btn-small btn-primary" data-action="vault-load" data-id="'+esc(d.id)+'">Load</button><button class="btn btn-small" data-action="vault-duplicate" data-id="'+esc(d.id)+'">Duplicate</button><button class="btn btn-small btn-danger" data-action="vault-delete" data-id="'+esc(d.id)+'">Delete</button></div></article>';
+      }).join(""):'<div class="empty-lines">Nothing saved here yet. Your current draft appears automatically.</div>';
+    }
+    function exportJSON(){
+      const backup={format:"northstar-studio-backup",version:1,exportedAt:new Date().toISOString(),active:state,documents:documents,catalog:catalog};
+      const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"});
+      const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="northstar-studio-backup-"+nowISO+".json";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);showToast("Backup downloaded");
+    }
+    function importJSON(file){
+      if(!file)return;const reader=new FileReader();
+      reader.onload=()=>{try{
+        const data=JSON.parse(String(reader.result||"{}"));
+        if(data.format!=="northstar-studio-backup"&&!(data.active&&data.active.doc))throw new Error("This file is not a Northstar Studio backup.");
+        if(data.active&&data.active.doc&&data.active.sender&&data.active.client)state=normalizeState(data.active);
+        else if(data.doc&&data.sender&&data.client)state=normalizeState(data);
+        if(Array.isArray(data.documents))documents=data.documents.filter(x=>x&&x.doc&&x.id).map(normalizeState).concat(documents.filter(old=>!data.documents.some(x=>x.id===old.id)));
+        if(Array.isArray(data.catalog)&&data.catalog.length)catalog=data.catalog;
+        mobileView="edit";saveState();render();closeDrawer();showToast("Backup imported");
+      }catch(e){showToast(e.message||"Could not read that backup")}};
+      reader.onerror=()=>showToast("Could not read the selected file");
+      reader.readAsText(file);
+    }
+    function copySummary(){
+      const c=calculate();const lines=activeItems().map(item=>"• "+item.title+" — "+item.qty+" "+String(item.unit||"").toLowerCase()+" × "+money(item.rateCents)+" = "+money(lineCents(item)));
+      const text=[(state.doc.mode==="quote"?"PROPOSAL ":"INVOICE ")+(state.doc.number||""),"Client: "+(state.client.company||state.client.name||"Client"),"",lines.join("\n"),"","Subtotal: "+money(c.subtotal)].concat(c.discount?["Discount: − "+money(c.discount)]:[]).concat(state.doc.taxEnabled?["Tax: "+money(c.tax)]:[]).concat(["Total: "+money(c.total),state.doc.mode==="invoice"?"Due date: "+dateLabel(state.doc.dueDate):"Valid until: "+dateLabel(state.doc.validUntil)]).concat(state.doc.mode==="invoice"?["Balance due: "+money(c.balance)]:[]).concat(state.doc.paymentInstructions?["","Payment notes: "+state.doc.paymentInstructions]:state.doc.clientNotes?["","Notes: "+state.doc.clientNotes]:[]);
+      const payload=text.join("\n");
+      if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(payload).then(()=>showToast("Client summary copied")).catch(()=>fallbackCopy(payload));
+      else fallbackCopy(payload);
+    }
+    function fallbackCopy(text){
+      const area=document.createElement("textarea");area.value=text;area.style.position="fixed";area.style.opacity="0";document.body.appendChild(area);area.select();
+      try{document.execCommand("copy");showToast("Client summary copied")}catch(e){showToast("Copy is unavailable in this browser")}area.remove();
+    }
+    function startPrint(){window.print()}
+    function normPoint(canvas,e){const r=canvas.getBoundingClientRect();return {x:Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),y:Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))}}
+    function bindSignature(){
+      const canvas=document.getElementById("signaturePad");if(!canvas)return;
+      canvas.addEventListener("pointerdown",e=>{signatureDrawing=true;canvas.setPointerCapture(e.pointerId);state.doc.signatureText="";document.getElementById("typedSignature").value="";state.doc.signatureStrokes=state.doc.signatureStrokes||[];state.doc.signatureStrokes.push([normPoint(canvas,e)]);drawSignature(canvas,state.doc.signatureStrokes);renderPreview();e.preventDefault()});
+      canvas.addEventListener("pointermove",e=>{if(!signatureDrawing)return;const strokes=state.doc.signatureStrokes;const current=strokes[strokes.length-1];current.push(normPoint(canvas,e));drawSignature(canvas,strokes);const preview=document.getElementById("signaturePreview");if(preview)drawSignature(preview,strokes);e.preventDefault()});
+      const end=()=>{if(!signatureDrawing)return;signatureDrawing=false;persistAndUpdate(true)};
+      canvas.addEventListener("pointerup",end);canvas.addEventListener("pointercancel",end);canvas.addEventListener("lostpointercapture",end);
+    }
+    function handleAction(el){
+      const action=el.dataset.action;const i=Number(el.dataset.i);
+      if(action==="catalog")openDrawer("catalog");
+      else if(action==="vault")openDrawer("vault");
+      else if(action==="close-drawer")closeDrawer();
+      else if(action==="mode"){if(state.doc.mode!==el.dataset.value){state.doc.mode=el.dataset.value;persistAndUpdate(false);render()}}
+      else if(action==="mobile-view"){mobileView=el.dataset.value;document.querySelectorAll('[data-action="mobile-view"]').forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.value===mobileView)));document.body.dataset.mobileView=mobileView}
+      else if(action==="print")startPrint();
+      else if(action==="copy-summary")copySummary();
+      else if(action==="convert")convertQuote();
+      else if(action==="add-item")addBlankItem();
+      else if(action==="duplicate-item"){const copy=clone(state.doc.items[i]);copy.id=uid();state.doc.items.splice(i+1,0,copy);persistAndUpdate(false);renderItems()}
+      else if(action==="move-item"){const to=i+Number(el.dataset.dir);if(to>=0&&to<state.doc.items.length){const moved=state.doc.items.splice(i,1)[0];state.doc.items.splice(to,0,moved);persistAndUpdate(false);renderItems()}}
+      else if(action==="delete-item"){state.doc.items.splice(i,1);persistAndUpdate(false);renderItems()}
+      else if(action==="catalog-add"){const service=catalog.find(x=>x.id===el.dataset.id);if(service)addService(service)}
+      else if(action==="vault-filter"){vaultFilter=el.dataset.value;renderVault()}
+      else if(action==="vault-load"){const doc=documents.find(x=>x.id===el.dataset.id);if(doc){state=clone(doc);mobileView="edit";closeDrawer();render();saveState();showToast("Document loaded")}}
+      else if(action==="vault-duplicate"){const doc=documents.find(x=>x.id===el.dataset.id);if(doc){state=clone(doc);state.id=uid();state.doc.number=nextNumber(state.doc.mode);state.doc.status="draft";state.doc.issuedDate=nowISO;if(state.doc.mode==="invoice")state.doc.dueDate=addDays(nowISO,Number(state.doc.termsDays)||0);else state.doc.validUntil=addDays(nowISO,14);mobileView="edit";closeDrawer();render();saveState();showToast("A copy is ready to edit")}}
+      else if(action==="vault-delete"){if(confirm("Delete this saved document from this device?")){documents=documents.filter(x=>x.id!==el.dataset.id);localStorage.setItem(DOCS_KEY,JSON.stringify(documents));renderVault();showToast("Document deleted")}}
+      else if(action==="export-json")exportJSON();
+      else if(action==="import-json")document.getElementById("importFile").click();
+      else if(action==="upload-logo")document.getElementById("logoFile").click();
+      else if(action==="remove-logo"){state.sender.logoData="";saveState();renderPreview();renderEditor();showToast("Logo removed")}
+      else if(action==="clear-signature"){state.doc.signatureStrokes=[];state.doc.signatureText="";document.getElementById("typedSignature").value="";drawSignature(document.getElementById("signaturePad"),[]);renderPreview();saveState()}
+      else if(action==="reset-demo"){if(confirm("Reset the active document and service catalog to the Northstar demo? Saved documents in your vault will remain available.")){state=demoState();state.doc.items=[defaultItem(starterCatalog[1],false),defaultItem(starterCatalog[2],false),defaultItem(starterCatalog[4],true)];catalog=clone(starterCatalog);mobileView="edit";saveState();render();showToast("Demo document restored")}}
+    }
+    document.addEventListener("click",e=>{const el=e.target.closest("[data-action]");if(el)handleAction(el)});
+    document.addEventListener("input",e=>{
+      const el=e.target;
+      if(el.id==="catalogSearch"){fillCatalogList(el.value);return}
+      if(el.id==="vaultSearch"){vaultQuery=el.value;fillVaultList();return}
+      if(el.dataset.itemProp!==undefined){
+        const item=state.doc.items[Number(el.dataset.i)];if(!item)return;
+        const prop=el.dataset.itemProp;
+        if(el.dataset.kind==="cents")item[prop]=parseCents(el.value);
+        else if(prop==="qty"){const v=Number(el.value);item[prop]=Number.isFinite(v)?Math.max(0,Math.min(1000000,v)):0}
+        else item[prop]=el.value;
+        const card=el.closest(".item-editor-card");const amount=card&&card.querySelector(".item-amount");if(amount)amount.textContent=money(lineCents(item));
+        renderPreview();renderEditorTotals();saveState();return;
+      }
+      if(el.dataset.bind){
+        const path=el.dataset.bind;
+        if(el.dataset.cents)setPath(state,path,parseCents(el.value));
+        else if(el.dataset.bps){const n=Number(el.value);setPath(state,path,Number.isFinite(n)?Math.round(Math.max(0,Math.min(100,n))*100):0)}
+        else if(path==="doc.discount.type"){const old=state.doc.discount;state.doc.discount={type:el.value,value:old&&old.type===el.value?old.value:0};renderEditor();renderPreview();saveState();return}
+        else if(path==="doc.termsDays"){
+          setPath(state,path,Math.max(0,Number(el.value)||0));
+          if(state.doc.mode==="invoice"){state.doc.dueDate=addDays(state.doc.issuedDate||nowISO,state.doc.termsDays);document.getElementById("dateField").value=state.doc.dueDate}
+        }
+        else if(path==="doc.issuedDate"){
+          setPath(state,path,el.value);
+          if(state.doc.mode==="invoice"){state.doc.dueDate=addDays(state.doc.issuedDate||nowISO,Number(state.doc.termsDays)||0);document.getElementById("dateField").value=state.doc.dueDate}
+        }
+        else setPath(state,path,el.value);
+        if(path==="doc.signatureText"&&el.value){state.doc.signatureStrokes=[];drawSignature(document.getElementById("signaturePad"),[])}
+        if(path==="doc.status"&&state.doc.mode==="invoice"&&el.value==="paid"){state.doc.amountPaidCents=calculate().total;document.getElementById("paidField").value=inputCents(state.doc.amountPaidCents)}
+        if(path==="sender.name")document.querySelector(".brand-copy strong").textContent=state.sender.name||"Northstar Studio";
+        renderPreview();renderEditorTotals();saveState();return;
+      }
+      if(el.dataset.cents){
+        setPath(state,el.dataset.cents,parseCents(el.value));
+        renderPreview();renderEditorTotals();saveState();return;
+      }
+      if(el.dataset.bps){
+        const rate=Number(el.value);
+        setPath(state,el.dataset.bps,Number.isFinite(rate)?Math.round(Math.max(0,Math.min(100,rate))*100):0);
+        renderPreview();renderEditorTotals();saveState();return;
+      }
+      if(el.dataset.discountValue!==undefined){
+        const type=state.doc.discount.type;
+        state.doc.discount.value=type==="flat"?parseCents(el.value):(Number.isFinite(Number(el.value))?Math.round(Math.max(0,Math.min(100,Number(el.value)))*100):0);
+        renderPreview();renderEditorTotals();saveState();return;
+      }
+      if(el.dataset.check){setPath(state,el.dataset.check,el.checked);renderPreview();renderEditorTotals();saveState();return}
+    });
+    document.addEventListener("change",e=>{
+      const el=e.target;
+      if(el.id==="logoFile"&&el.files&&el.files[0]){
+        const file=el.files[0];if(!["image/png","image/jpeg","image/svg+xml"].includes(file.type)){showToast("Choose a PNG, JPG, or SVG logo");el.value="";return}
+        if(file.size>2*1024*1024){showToast("Logo must be smaller than 2 MB");el.value="";return}
+        const reader=new FileReader();reader.onload=()=>{state.sender.logoData=String(reader.result||"");saveState();renderPreview();renderEditor();showToast("Logo saved on this device")};reader.onerror=()=>showToast("Could not read that logo");reader.readAsDataURL(file);el.value="";
+      }
+      if(el.id==="importFile"&&el.files&&el.files[0]){importJSON(el.files[0]);el.value=""}
+      if(el.dataset.previewOptional){const item=state.doc.items.find(x=>x.id===el.dataset.id);if(item){item.selected=el.checked;persistAndUpdate(true)}}
+      if(el.dataset.itemCheck){const item=state.doc.items[Number(el.dataset.i)];if(item){item[el.dataset.itemCheck]=el.checked;if(el.dataset.itemCheck==="optional"&&!el.checked)item.selected=true;renderItems();renderPreview();renderEditorTotals();saveState()}}
+      if(el.dataset.check){setPath(state,el.dataset.check,el.checked);renderPreview();renderEditorTotals();saveState()}
+    });
+    document.addEventListener("submit",e=>{
+      if(e.target.id==="customServiceForm"){e.preventDefault();const title=document.getElementById("customServiceName").value.trim();const rate=parseCents(document.getElementById("customServiceRate").value);if(!title)return;const service={id:uid(),title:title,description:"",rateCents:rate,unit:"Fixed"};catalog.push(service);saveState();addService(service)}
+    });
+    window.addEventListener("keydown",e=>{if(e.key==="Escape"&&drawerMode)closeDrawer()});
+    window.addEventListener("resize",()=>{drawSignature(document.getElementById("signaturePad"),state.doc.signatureStrokes);drawSignature(document.getElementById("signaturePreview"),state.doc.signatureStrokes)});
+    bindSignature();
+    state.doc.mode=state.doc.mode||"quote";
+    if(state.doc.mode==="invoice"&&!state.doc.dueDate)state.doc.dueDate=addDays(state.doc.issuedDate||nowISO,Number(state.doc.termsDays)||14);
+    render();
+    saveState();
+  })();
+  </script>
+</body>
+</html>
